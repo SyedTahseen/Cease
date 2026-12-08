@@ -3,12 +3,14 @@ package com.cease.io
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +21,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.HorizontalDivider
@@ -36,13 +41,37 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 private class TabDialog(val editId: String?)
+
+@Composable
+fun UnderlineTab(
+    title: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    trailing: @Composable () -> Unit = {},
+) {
+    val colors = CeaseTheme.colors
+    val textColor by animateColorAsState(if (selected) colors.tabAccent else colors.tabIdle, tween(180), label = "tabText")
+    val barColor by animateColorAsState(colors.tabAccent.copy(alpha = if (selected) 1f else 0f), tween(180), label = "tabBar")
+    Column(modifier.padding(horizontal = 12.dp).width(IntrinsicSize.Max)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                title,
+                color = textColor,
+                style = Type.Body,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(vertical = 10.dp),
+            )
+            trailing()
+        }
+        Box(Modifier.fillMaxWidth().height(2.dp).background(barColor, CeaseShapes.Pill))
+    }
+}
 
 @Composable
 fun TabBar(vm: MainViewModel) {
@@ -57,44 +86,26 @@ fun TabBar(vm: MainViewModel) {
     ) {
         vm.tabs.forEach { tab ->
             val selected = tab.id == vm.currentTabId
-            val textColor by animateColorAsState(if (selected) colors.tabAccent else colors.tabIdle, tween(180), label = "tabText")
-            val barAlpha by animateFloatAsState(if (selected) 1f else 0f, tween(180), label = "tabBar")
+            val arrowAlpha by animateFloatAsState(if (selected) 1f else 0f, tween(180), label = "tabArrow")
             val bringIntoView = remember { BringIntoViewRequester() }
             LaunchedEffect(selected) { if (selected) bringIntoView.bringIntoView() }
             Box(Modifier.bringIntoViewRequester(bringIntoView)) {
-                Column(
-                    Modifier
-                        .combinedClickable(
-                            onClick = { if (selected) menuFor = tab.id else vm.selectGridTab(tab.id) },
-                            onLongClick = { vm.selectGridTab(tab.id); menuFor = tab.id },
-                        )
-                        .drawBehind {
-                            val h = 2.dp.toPx()
-                            drawRect(
-                                color = colors.tabAccent.copy(alpha = barAlpha),
-                                topLeft = Offset(0f, size.height - h),
-                                size = Size(size.width, h),
-                            )
-                        }
-                        .padding(horizontal = 12.dp),
+                UnderlineTab(
+                    title = tab.name,
+                    selected = selected,
+                    modifier = Modifier.combinedClickable(
+                        interactionSource = null,
+                        indication = null,
+                        onClick = { if (selected) menuFor = tab.id else vm.selectGridTab(tab.id) },
+                        onLongClick = { vm.selectGridTab(tab.id); menuFor = tab.id },
+                    ),
                 ) {
-                    Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            tab.name.uppercase(),
-                            color = textColor,
-                            style = Type.Body,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-
-                        Icon(
-                            Icons.Default.ArrowDropDown,
-                            contentDescription = if (selected) "Tab menu" else null,
-                            tint = colors.tabAccent,
-                            modifier = Modifier.size(22.dp).alpha(barAlpha),
-                        )
-                    }
-                    Spacer(Modifier.height(2.dp))
+                    Icon(
+                        Icons.Default.ArrowDropDown,
+                        contentDescription = if (selected) "Tab menu" else null,
+                        tint = colors.tabAccent,
+                        modifier = Modifier.size(24.dp).alpha(arrowAlpha),
+                    )
                 }
 
                 CeaseMenu(expanded = menuFor == tab.id, onDismissRequest = { menuFor = null }) {
@@ -110,12 +121,12 @@ fun TabBar(vm: MainViewModel) {
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("‹", color = colors.menuInk, style = Type.Headline,
-                            modifier = Modifier.clickable { vm.moveTab(tab.id, -1) }.padding(horizontal = 16.dp, vertical = 6.dp))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Move tab back", tint = colors.menuInk,
+                            modifier = Modifier.clip(CircleShape).clickable { vm.moveTab(tab.id, -1) }.padding(12.dp))
                         Icon(Icons.Default.Edit, contentDescription = "Rename", tint = colors.menuInk,
-                            modifier = Modifier.clickable { menuFor = null; dialog = TabDialog(tab.id) }.padding(12.dp))
-                        Text("›", color = colors.menuInk, style = Type.Headline,
-                            modifier = Modifier.clickable { vm.moveTab(tab.id, 1) }.padding(horizontal = 16.dp, vertical = 6.dp))
+                            modifier = Modifier.clip(CircleShape).clickable { menuFor = null; dialog = TabDialog(tab.id) }.padding(12.dp))
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Move tab forward", tint = colors.menuInk,
+                            modifier = Modifier.clip(CircleShape).clickable { vm.moveTab(tab.id, 1) }.padding(12.dp))
                     }
                     if (tab.id != DEFAULT_TAB) {
                         CeaseMenuItem(text = { Text("Delete") }, onClick = { menuFor = null; deleting = tab })
@@ -150,7 +161,7 @@ private fun TabDialogView(vm: MainViewModel, editId: String?, onDismiss: () -> U
         onDismiss = onDismiss,
         title = if (existing == null) "New tab" else "Rename tab",
         confirmButton = {
-            DialogButton(if (existing == null) "Create" else "OK", {
+            DialogButton(if (existing == null) "Create" else "Rename", {
                 if (existing == null) vm.addTab(name, mode) else vm.renameTab(existing.id, name)
                 onDismiss()
             })
@@ -169,6 +180,7 @@ private fun TabDialogView(vm: MainViewModel, editId: String?, onDismiss: () -> U
                 value = name,
                 onValueChange = { name = it },
                 singleLine = true,
+                shape = CeaseShapes.Card,
                 label = { Text("Tab name") },
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = colors.menuInk,

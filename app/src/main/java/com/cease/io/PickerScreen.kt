@@ -6,7 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,7 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,7 +34,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,10 +46,10 @@ fun PickerScreen(vm: MainViewModel) {
 
     val shown = vm.pickerApps()
     var sortMenu by remember { mutableStateOf(false) }
-    val snackbar = rememberMessageSnackbar(vm)
     val colors = CeaseTheme.colors
 
-    Scaffold(containerColor = colors.row, snackbarHost = { SnackbarHost(snackbar) }) { pad ->
+    MessageToast(vm)
+    Scaffold(containerColor = colors.panel) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
             Column(Modifier.fillMaxWidth().background(colors.bar)) {
                 CeaseSearchField(
@@ -62,11 +62,19 @@ fun PickerScreen(vm: MainViewModel) {
                 StatsBar(vm.allApps)
 
                 Row(
-                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 12.dp),
+                    Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp),
                     verticalAlignment = Alignment.Bottom,
                 ) {
-                    PickerTab("APPS", selected = !vm.showSystem) { vm.selectPickerTab(false) }
-                    PickerTab("SYSTEM", selected = vm.showSystem) { vm.selectPickerTab(true) }
+                    UnderlineTab(
+                        "APPS",
+                        selected = !vm.showSystem,
+                        modifier = Modifier.clickableNoIndication { vm.selectPickerTab(false) },
+                    )
+                    UnderlineTab(
+                        "SYSTEM",
+                        selected = vm.showSystem,
+                        modifier = Modifier.clickableNoIndication { vm.selectPickerTab(true) },
+                    )
                     Box(Modifier.weight(1f))
 
                     Box(Modifier.padding(bottom = 4.dp)) {
@@ -79,17 +87,16 @@ fun PickerScreen(vm: MainViewModel) {
                             CheckItem("Selected first", vm.sortSelectedFirst) { vm.sortSelectedFirst = !vm.sortSelectedFirst }
                             CheckItem("Only frozen", vm.onlyFrozen) {
                                 vm.onlyFrozen = !vm.onlyFrozen
-                                if (vm.onlyFrozen) vm.onlyNotFrozen = false
+                                if (vm.onlyFrozen) { vm.onlyNotFrozen = false; vm.onlyRunning = false }
                             }
                             CheckItem("Only not frozen", vm.onlyNotFrozen) {
                                 vm.onlyNotFrozen = !vm.onlyNotFrozen
-                                if (vm.onlyNotFrozen) vm.onlyFrozen = false
+                                if (vm.onlyNotFrozen) { vm.onlyFrozen = false; vm.onlyRunning = false }
                             }
-                            MenuHeader("Others")
-                            CeaseMenuItem(
-                                text = { Text("Settings") },
-                                onClick = { sortMenu = false; vm.openSettings() },
-                            )
+                            CheckItem("Only running", vm.onlyRunning) {
+                                vm.onlyRunning = !vm.onlyRunning
+                                if (vm.onlyRunning) { vm.onlyFrozen = false; vm.onlyNotFrozen = false }
+                            }
                         }
                     }
                 }
@@ -98,21 +105,27 @@ fun PickerScreen(vm: MainViewModel) {
             if (vm.showSystem && vm.showSystemWarning) {
                 SystemWarningPanel(vm)
             } else if (vm.allLoading) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = colors.accent, strokeCap = StrokeCap.Round) }
             } else {
-                LazyColumn(Modifier.fillMaxSize()) {
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     items(shown, key = { it.packageName }) { app ->
                         val checked = app.packageName in vm.listPkgs
                         Row(
                             Modifier
                                 .fillMaxWidth()
+                                .padding(horizontal = 12.dp)
+                                .clip(CeaseShapes.Card)
                                 .background(if (app.isFrozen) colors.rowFrozen else colors.row)
                                 .clickable { vm.togglePick(app) }
                                 .padding(horizontal = 16.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Box {
-                                AppIcon(app.packageName, 50.dp)
+                                AppIcon(app.packageName, 48.dp)
 
                                 if (!app.isFrozen && !app.isStopped) {
                                     RunningBadge(Modifier.align(Alignment.BottomEnd))
@@ -134,7 +147,6 @@ fun PickerScreen(vm: MainViewModel) {
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                            Box(Modifier.width(1.dp).height(40.dp).background(colors.rowSeparator))
                             Checkbox(
                                 checked = checked,
                                 onCheckedChange = { vm.togglePick(app) },
@@ -165,33 +177,37 @@ private fun SystemWarningPanel(vm: MainViewModel) {
     ) {
         Icon(Icons.Default.Info, contentDescription = null, tint = colors.rowSubtitle, modifier = Modifier.size(72.dp))
         Text(
-            "Freeze system apps may break your devices. Do at your own risk.",
+            "Freezing system apps may break your device. Proceed at your own risk.",
             color = colors.rowSubtitle,
             style = Type.Subheadline,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 24.dp),
         )
         Row(
-            Modifier.padding(top = 8.dp).clickable { dontShow = !dontShow },
+            Modifier.padding(top = 8.dp).clip(CeaseShapes.Placeholder).clickable { dontShow = !dontShow }.padding(end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Checkbox(checked = dontShow, onCheckedChange = { dontShow = it }, colors = ceaseCheckboxColors())
             Text("Don't show again", color = colors.rowTitle, style = Type.Body)
         }
-        DialogButton("Got it", { vm.dismissSystemWarning(dontShow) })
+        DialogButton("OK", { vm.dismissSystemWarning(dontShow) })
     }
 }
 
 @Composable
 private fun MenuHeader(title: String) {
-    Text(title, color = CeaseTheme.colors.accent, style = Type.Small, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp))
+    Text(title, color = CeaseTheme.colors.accent, style = Type.Small, modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 8.dp))
 }
 
 @Composable
 private fun RadioItem(text: String, selected: Boolean, onClick: () -> Unit) {
     CeaseMenuItem(
         text = { Row(Modifier.width(200.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(text, Modifier.weight(1f)); RadioButton(selected = selected, onClick = null)
+            Text(text, Modifier.weight(1f)); RadioButton(
+                selected = selected,
+                onClick = null,
+                colors = ceaseRadioColors(CeaseTheme.colors.menuMuted),
+            )
         } },
         onClick = onClick,
     )
@@ -201,31 +217,10 @@ private fun RadioItem(text: String, selected: Boolean, onClick: () -> Unit) {
 private fun CheckItem(text: String, checked: Boolean, onClick: () -> Unit) {
     CeaseMenuItem(
         text = { Row(Modifier.width(200.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(text, Modifier.weight(1f)); Checkbox(checked = checked, onCheckedChange = null)
+            Text(text, Modifier.weight(1f)); Checkbox(checked = checked, onCheckedChange = null, colors = ceaseCheckboxColors())
         } },
         onClick = onClick,
     )
-}
-
-@Composable
-private fun PickerTab(title: String, selected: Boolean, onClick: () -> Unit) {
-    val colors = CeaseTheme.colors
-    Column(Modifier.clickable(onClick = onClick).padding(end = 24.dp)) {
-        Column(Modifier.width(IntrinsicSize.Max)) {
-            Text(
-                title,
-                style = Type.Body,
-                color = if (selected) colors.pickerTabSelected else colors.pickerTabIdle,
-                modifier = Modifier.padding(vertical = 12.dp),
-            )
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(3.dp)
-                    .background(if (selected) colors.tabAccent else Color.Transparent),
-            )
-        }
-    }
 }
 
 @Composable
@@ -233,7 +228,7 @@ private fun SortGlyph() {
     val ink = CeaseTheme.colors.barIcon
     Column(verticalArrangement = Arrangement.spacedBy(5.dp), horizontalAlignment = Alignment.Start) {
         Box(Modifier.width(24.dp).height(2.dp).background(ink))
-        Box(Modifier.width(17.dp).height(2.dp).background(ink))
-        Box(Modifier.width(10.dp).height(2.dp).background(ink))
+        Box(Modifier.width(16.dp).height(2.dp).background(ink))
+        Box(Modifier.width(8.dp).height(2.dp).background(ink))
     }
 }

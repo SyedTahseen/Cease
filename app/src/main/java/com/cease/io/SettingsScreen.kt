@@ -26,29 +26,27 @@ fun SettingsScreen(vm: MainViewModel) {
         ActivityResultContracts.OpenDocument(),
     ) { uri -> if (uri != null) pendingRestore = uri }
 
+    MessageToast(vm)
     SettingsPage(
         title = "Settings",
         onBack = { vm.closeSettings() },
-        snackbar = rememberMessageSnackbar(vm),
     ) {
         SectionLabel("Appearance")
         SettingRow(
             title = "Theme & layout",
             subtitle = "Theme, slider, icon size, display size and tabs",
-            divider = false,
             onClick = { vm.openThemeLayout() },
         )
 
         SectionLabel("Freezing")
         SettingRow(
-            title = "Auto Freeze",
+            title = "Auto freeze",
             subtitle = "Freeze apps automatically: ${vm.autoMode.label}",
             onClick = { vm.openAutoFreeze() },
         )
         DropdownSettingRow(
             title = "Default mode",
             value = vm.defaultMode.label,
-            divider = false,
             options = Mode.entries.map { m -> m.label to { vm.updateDefaultMode(m) } },
         )
 
@@ -56,8 +54,7 @@ fun SettingsScreen(vm: MainViewModel) {
             SectionLabel("Tools")
             SettingRow(
                 title = "Unfreeze all",
-                subtitle = "Unfreeze every frozen app in your list",
-                divider = false,
+                subtitle = "Unfreeze frozen apps in all tabs",
                 onClick = { confirmUnfreeze = true },
             )
         }
@@ -71,7 +68,6 @@ fun SettingsScreen(vm: MainViewModel) {
         SettingRow(
             title = "Restore settings",
             subtitle = "Load a Cease backup file",
-            divider = false,
             onClick = { restoreLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
         )
 
@@ -83,17 +79,18 @@ fun SettingsScreen(vm: MainViewModel) {
                 true -> "Granted. Tap to re-check."
                 false -> "Not granted. Allow Cease in Magisk / KernelSU, then tap to re-check."
             },
-            onClick = { vm.checkRoot() },
+            onClick = {
+                vm.checkRoot { ok -> vm.message = if (ok) "Root access granted" else "Root access not granted" }
+            },
         )
         SettingRow(
             title = "Setup",
             subtitle = "Check root and permissions",
-            divider = false,
             onClick = { vm.openSetup() },
         )
 
         SectionLabel("About")
-        SettingRow(title = "Version", subtitle = "Cease $version", divider = false)
+        SettingRow(title = "Version", subtitle = "Cease $version")
     }
 
     pendingRestore?.let { uri ->
@@ -101,13 +98,12 @@ fun SettingsScreen(vm: MainViewModel) {
             message = "Restore this backup? It will replace your current settings, tabs and app list.",
             confirmLabel = "Restore",
             dismissLabel = "Cancel",
-            settingsStyle = true,
             onConfirm = { pendingRestore = null; vm.restoreBackup(uri) },
             onDismiss = { pendingRestore = null },
         )
     }
 
     if (confirmUnfreeze) {
-        UnfreezeAllDialog(vm, settingsStyle = true) { confirmUnfreeze = false }
+        UnfreezeAllDialog(vm) { confirmUnfreeze = false }
     }
 }

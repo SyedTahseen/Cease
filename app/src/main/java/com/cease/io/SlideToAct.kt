@@ -13,7 +13,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -71,7 +70,7 @@ fun SlideToAct(
     val right = style == SliderStyle.RIGHT
     val sign = if (right) -1 else 1
     val colors = CeaseTheme.colors
-    val trackHeight = 58.dp
+    val trackHeight = 64.dp
     val density = LocalDensity.current
     val thumbPx = with(density) { trackHeight.toPx() }
 
@@ -99,7 +98,7 @@ fun SlideToAct(
         Text(
             text = label,
             color = colors.barInk,
-            style = Type.Subheadline,
+            style = Type.BodyMedium,
             modifier = Modifier
                 .align(Alignment.Center)
                 .alpha((1f - progress * 1.6f).coerceIn(0f, 1f))
@@ -110,7 +109,7 @@ fun SlideToAct(
         Row(
             Modifier
                 .align(if (right) Alignment.CenterStart else Alignment.CenterEnd)
-                .padding(horizontal = 10.dp)
+                .padding(horizontal = 8.dp)
                 .alpha((1f - progress * 2f).coerceIn(0f, 1f)),
             verticalAlignment = Alignment.CenterVertically,
         ) { trailing() }
@@ -136,7 +135,7 @@ fun SlideToAct(
             contentAlignment = Alignment.Center,
         ) {
             HandleBackground(enabled)
-            CeaseStarIcon(color = Color.White, iconSize = 38.dp)
+            CeaseStarIcon(color = Color.White, iconSize = 40.dp)
         }
     }
 }
@@ -151,7 +150,7 @@ private fun CenterFreezeButton(
     trailing: @Composable () -> Unit,
 ) {
     val colors = CeaseTheme.colors
-    val barHeight = 68.dp
+    val barHeight = 64.dp
     val buttonSize = 64.dp
     val rise = CenterButtonRise
     val rotation = remember { Animatable(0f) }
@@ -162,19 +161,19 @@ private fun CenterFreezeButton(
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(barHeight).background(colors.track))
 
         Box(
-            Modifier.align(Alignment.BottomStart).height(barHeight).padding(start = 24.dp),
+            Modifier.align(Alignment.BottomStart).height(barHeight).padding(start = 16.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
             Text(
                 text = label,
                 color = colors.barInk,
-                style = Type.Subheadline,
+                style = Type.BodyMedium,
                 modifier = Modifier.labelClickable(onLabelClick).padding(horizontal = 8.dp, vertical = 14.dp),
             )
         }
 
         Row(
-            Modifier.align(Alignment.BottomEnd).height(barHeight).padding(end = 10.dp),
+            Modifier.align(Alignment.BottomEnd).height(barHeight).padding(end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) { trailing() }
 
@@ -197,19 +196,13 @@ private fun CenterFreezeButton(
             contentAlignment = Alignment.Center,
         ) {
             HandleBackground(enabled)
-            CeaseStarIcon(Modifier.rotate(rotation.value), Color.White, 42.dp)
+            CeaseStarIcon(Modifier.rotate(rotation.value), Color.White, 40.dp)
         }
     }
 }
 
-@Composable
 private fun Modifier.labelClickable(onClick: (() -> Unit)?): Modifier =
-    if (onClick == null) this
-    else this.clickable(
-        interactionSource = remember { MutableInteractionSource() },
-        indication = null,
-        onClick = onClick,
-    )
+    if (onClick == null) this else clickableNoIndication(onClick)
 
 @Composable
 private fun HandleBackground(enabled: Boolean) {

@@ -3,6 +3,14 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val defaultVersion = "1.3"
+val appVersionName = (findProperty("appVersion") as String?)?.removePrefix("v") ?: defaultVersion
+
+fun versionCodeOf(name: String): Int {
+    val parts = name.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
+    return parts.getOrElse(0) { 0 } * 10000 + parts.getOrElse(1) { 0 } * 100 + parts.getOrElse(2) { 0 }
+}
+
 android {
     namespace = "com.cease.io"
     compileSdk = 37
@@ -11,8 +19,8 @@ android {
         applicationId = "com.cease.io"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = versionCodeOf(appVersionName)
+        versionName = appVersionName
     }
 
     signingConfigs {

@@ -42,7 +42,8 @@ private inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =
     enumValues<E>().firstOrNull { it.name == name } ?: default
 
 class AppPrefs(context: Context) {
-    private val p = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val app = context.applicationContext
+    private val p = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     private inline fun <reified E : Enum<E>> getEnum(key: String, default: E): E =
         enumOr(p.getString(key, null), default)
@@ -102,7 +103,7 @@ class AppPrefs(context: Context) {
         set(v) { p.edit { putBoolean(Key.TABS_ON, v) } }
 
     var defaultTabName: String
-        get() = p.getString(Key.DEFAULT_TAB_NAME, null) ?: "DEFAULT"
+        get() = p.getString(Key.DEFAULT_TAB_NAME, null) ?: "Default"
         set(v) { p.edit { putString(Key.DEFAULT_TAB_NAME, v) } }
 
     private fun loadExtraTabs(): List<TabItem> {
@@ -217,18 +218,19 @@ class AppPrefs(context: Context) {
         val appTabs = mutableMapOf<String, String>()
         val list = linkedSetOf<String>()
         var defaultName = defaultTabName
+        val blocked = app.protectedPackages()
         for (i in 0 until tabsArr.length()) {
             val o = tabsArr.optJSONObject(i) ?: continue
             val id = o.optString("id")
             if (id.isEmpty() || id in order) continue
-            val name = o.optString("name").ifEmpty { "TAB ${i + 1}" }
+            val name = o.optString("name").ifEmpty { "Tab ${i + 1}" }
             order += id
             if (id == DEFAULT_TAB) defaultName = name
             else extra += TabItem(id, name, enumOr(o.optString("mode"), Mode.FREEZE))
             val apps = o.optJSONArray("apps")
             if (apps != null) for (j in 0 until apps.length()) {
                 val pkg = apps.optString(j)
-                if (!isSafePackageName(pkg)) continue
+                if (!isSafePackageName(pkg) || pkg in blocked) continue
                 list += pkg
                 appTabs[pkg] = id
             }

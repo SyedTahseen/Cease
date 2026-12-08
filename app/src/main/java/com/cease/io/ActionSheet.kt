@@ -1,9 +1,9 @@
 package com.cease.io
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -62,7 +62,13 @@ fun AppActionSheet(vm: MainViewModel, app: AppItem, onDismiss: () -> Unit) {
         Box(Modifier.fillMaxWidth()) {
             Column(Modifier.matchParentSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth())
-                Box(Modifier.weight(1f).fillMaxWidth().background(colors.sheet))
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .clip(CeaseShapes.Sheet)
+                        .background(colors.sheet),
+                )
             }
             Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom) {
                 AppIcon(pkg, 72.dp)
@@ -80,7 +86,7 @@ fun AppActionSheet(vm: MainViewModel, app: AppItem, onDismiss: () -> Unit) {
                 vm.launchApp(current)
             }
             if (current.mode == Mode.FORCE_STOP) {
-                SheetRow("Force stop", custom = { Box(Modifier.size(14.dp).background(colors.sheetIconGlyph)) }) {
+                SheetRow("Force stop", custom = { Box(Modifier.size(16.dp).background(colors.sheetIconGlyph)) }) {
                     onDismiss()
                     vm.forceStop(current)
                 }
@@ -101,22 +107,17 @@ fun AppActionSheet(vm: MainViewModel, app: AppItem, onDismiss: () -> Unit) {
             SheetDivider()
             SheetRow("Configure in other apps", icon = Icons.Default.Settings) {
                 onDismiss()
-                ctx.startActivity(
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg"))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
+                openExternal(ctx, vm, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")))
             }
             SheetRow("Add to launcher", icon = Icons.Default.Add) {
                 onDismiss()
                 if (!pinLaunchShortcut(ctx, current)) {
-                    Toast.makeText(ctx, "Your launcher doesn't support pinned shortcuts", Toast.LENGTH_SHORT).show()
+                    vm.message = "Your launcher doesn't support pinned shortcuts"
                 }
             }
             SheetRow("Uninstall", icon = Icons.Default.Delete) {
                 onDismiss()
-                ctx.startActivity(
-                    Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
+                openExternal(ctx, vm, Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg")))
             }
         }
     }
@@ -133,16 +134,21 @@ fun AppActionSheet(vm: MainViewModel, app: AppItem, onDismiss: () -> Unit) {
                         tab.name + if (tab.id == current.tabId) "  ✓" else "",
                         color = colors.menuInk,
                         style = Type.Body,
-                        modifier = Modifier.fillMaxWidth().clickable {
+                        modifier = Modifier.fillMaxWidth().clip(CeaseShapes.Placeholder).clickable {
                             moving = false
                             vm.moveApp(pkg, tab.id)
                             onDismiss()
-                        }.padding(vertical = 12.dp),
+                        }.padding(horizontal = 8.dp, vertical = 12.dp),
                     )
                 }
             }
         }
     }
+}
+
+private fun openExternal(ctx: Context, vm: MainViewModel, intent: Intent) {
+    val opened = runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+    if (!opened) vm.message = "Couldn't open this screen"
 }
 
 @Composable
@@ -158,7 +164,7 @@ private fun SheetRow(
     onClick: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(CeaseShapes.Card).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(

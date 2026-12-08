@@ -49,13 +49,13 @@ class AppActivity : ComponentActivity() {
     private class BarColors(val top: Color, val bottom: Color)
 
     private fun barColors(setup: Boolean, settings: Boolean, c: CeaseColors) = when {
-        setup -> BarColors(SetupBlue, SetupBlue)
+        setup -> BarColors(c.panel, c.panel)
         settings -> BarColors(c.settingsBg, c.settingsBg)
-        else -> BarColors(c.bar, c.row)
+        else -> BarColors(c.bar, c.dock)
     }
 
     private fun applyBars(setup: Boolean, settings: Boolean, c: CeaseColors) {
-        val lightBars = !setup && !c.isDark
+        val lightBars = !c.isDark
         setBarIconAppearance(lightStatusBars = lightBars, lightNavigationBars = lightBars)
         window.setBackgroundDrawable(ColorDrawable(barColors(setup, settings, c).bottom.toArgb()))
     }

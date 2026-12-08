@@ -23,6 +23,5 @@ object Type {
     val SmallMedium = style(14, FontWeight.Medium, 20, 0.02f.em)
     val Caption = style(12, FontWeight.Normal, 16, 0.03f.em)
     val Label = style(12, FontWeight.Medium, 16, 0.03f.em)
-    val ButtonSmall = style(16, FontWeight.Medium, 24, 0.03f.em)
-    val Overline = style(10, FontWeight.Normal, 16, 0.03f.em)
+    val Overline = style(11, FontWeight.Normal, 16, 0.03f.em)
 }

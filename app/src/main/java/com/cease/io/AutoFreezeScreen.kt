@@ -1,8 +1,6 @@
 package com.cease.io
 
 import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
@@ -11,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 
 private val DelayOptions = listOf(0, 60, 300)
 
@@ -27,18 +24,15 @@ fun AutoFreezeScreen(vm: MainViewModel) {
     val ctx = LocalContext.current
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
-    SettingsPage(title = "Auto Freeze", onBack = { vm.closeAutoFreeze() }) {
+    SettingsPage(title = "Auto freeze", onBack = { vm.closeAutoFreeze() }) {
         SectionLabel("Trigger")
         DropdownSettingRow(
-            title = "Auto Freeze when",
+            title = "Auto freeze when",
             value = vm.autoMode.label,
             options = AutoMode.entries.map { mode ->
                 mode.label to {
                     vm.updateAutoMode(mode)
-                    if (mode != AutoMode.NEVER && Build.VERSION.SDK_INT >= 33 &&
-                        ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS)
-                        != PackageManager.PERMISSION_GRANTED
-                    ) {
+                    if (mode != AutoMode.NEVER && !ctx.hasNotificationPermission()) {
                         permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
                 }
@@ -49,18 +43,17 @@ fun AutoFreezeScreen(vm: MainViewModel) {
             title = "Screen off delay",
             value = delayLabel(vm.screenOffDelaySec),
             enabled = vm.autoMode == AutoMode.SCREEN_OFF,
-            divider = false,
             options = DelayOptions.map { sec -> delayLabel(sec) to { vm.updateScreenOffDelay(sec) } },
         )
 
         SectionLabel("Except for")
         SwitchSettingRow("Charging", vm.exceptCharging) { vm.updateExceptCharging(it) }
         SwitchSettingRow("Apps with notifications", vm.exceptNotifications) { vm.updateExceptNotifications(it) }
-        SwitchSettingRow("Apps in foreground", vm.exceptForeground, divider = false) { vm.updateExceptForeground(it) }
+        SwitchSettingRow("Apps in foreground", vm.exceptForeground) { vm.updateExceptForeground(it) }
 
         Text(
-            "Auto Freeze runs a small background service and freezes the apps in your list using root. " +
-                "Tap / Double Tap Home detection depends on your Android version and device.",
+            "Auto freeze runs a small background service and freezes the apps in your list using root. " +
+                "Detecting Home taps depends on your Android version and device.",
             color = CeaseTheme.colors.settingsSecondary,
             style = Type.Small,
             modifier = Modifier.padding(16.dp),

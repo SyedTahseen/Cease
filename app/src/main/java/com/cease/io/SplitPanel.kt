@@ -2,9 +2,7 @@ package com.cease.io
 
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -78,7 +76,7 @@ fun SplitPanel(
             Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.25f * (fraction / HALF).coerceIn(0f, 1f)))
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { dismiss() },
+                .clickableNoIndication { dismiss() },
         )
 
         BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {

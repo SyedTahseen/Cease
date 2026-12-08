@@ -33,7 +33,7 @@ enum class ThemeMode(val label: String) {
 enum class SliderStyle(val label: String) {
     LEFT("Left"),
     RIGHT("Right"),
-    CENTER("Center (tap button)"),
+    CENTER("Center"),
 }
 
 enum class IconSizeOption(val label: String, val sizeDp: Int, val columns: Int, val labelStyle: TextStyle, val starDp: Int) {
@@ -44,6 +44,8 @@ enum class IconSizeOption(val label: String, val sizeDp: Int, val columns: Int, 
 }
 
 data class TabItem(val id: String, val name: String, val mode: Mode)
+
+internal fun appCount(count: Int): String = if (count == 1) "1 app" else "$count apps"
 
 data class AppItem(
     val packageName: String,

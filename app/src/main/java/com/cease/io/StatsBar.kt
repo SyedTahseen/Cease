@@ -69,7 +69,7 @@ private fun readRam(context: Context): RamStat {
 private fun gb(bytes: Long) = String.format(Locale.US, "%.1f GB", bytes / BYTES_PER_GB)
 
 @Composable
-fun StatsBar(apps: List<AppItem>, modifier: Modifier = Modifier) {
+fun StatsBar(apps: List<AppItem>) {
     val context = LocalContext.current
     val colors = CeaseTheme.colors
     var ram by remember { mutableStateOf(readRam(context)) }
@@ -84,7 +84,8 @@ fun StatsBar(apps: List<AppItem>, modifier: Modifier = Modifier) {
     val closed = apps.count { !it.isFrozen && it.isStopped }
     val running = apps.size - frozen - closed
 
-    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    val cardMod = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)
+    Column(cardMod) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "RAM  ${gb(ram.used)} used · ${gb(ram.free)} free",
@@ -116,7 +117,7 @@ fun StatsBar(apps: List<AppItem>, modifier: Modifier = Modifier) {
 @Composable
 private fun StatChip(label: String, count: Int, dot: Color, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(7.dp).background(dot, CircleShape))
+        Box(Modifier.size(8.dp).background(dot, CircleShape))
         Text(
             "$label $count",
             color = CeaseTheme.colors.rowSubtitle,

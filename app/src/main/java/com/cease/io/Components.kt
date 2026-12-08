@@ -1,5 +1,6 @@
 package com.cease.io
 
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -24,8 +24,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,6 +34,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -48,7 +47,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private val CeaseShape = RoundedCornerShape(0.5.dp)
+fun Modifier.clickableNoIndication(onClick: () -> Unit): Modifier =
+    clickable(interactionSource = null, indication = null, onClick = onClick)
 
 @Composable
 fun AppIcon(pkg: String, size: Dp, modifier: Modifier = Modifier) {
@@ -60,17 +60,16 @@ fun AppIcon(pkg: String, size: Dp, modifier: Modifier = Modifier) {
     if (bmp != null) {
         Image(bitmap = bmp, contentDescription = null, modifier = modifier.size(size))
     } else {
-        Box(modifier.size(size).background(CeaseTheme.colors.iconPlaceholder, RoundedCornerShape(12.dp)))
+        Box(modifier.size(size).background(CeaseTheme.colors.iconPlaceholder, CeaseShapes.Placeholder))
     }
 }
 
 @Composable
-fun rememberMessageSnackbar(vm: MainViewModel): SnackbarHostState {
-    val state = remember { SnackbarHostState() }
+fun MessageToast(vm: MainViewModel) {
+    val ctx = LocalContext.current
     LaunchedEffect(vm.message) {
-        vm.message?.let { state.showSnackbar(it); vm.message = null }
+        vm.message?.let { Toast.makeText(ctx, it, Toast.LENGTH_SHORT).show(); vm.message = null }
     }
-    return state
 }
 
 @Composable
@@ -86,12 +85,12 @@ fun CeaseSearchField(
     if (autoFocus) LaunchedEffect(Unit) { focus.requestFocus() }
 
     Surface(
-        shape = RoundedCornerShape(50),
+        shape = CeaseShapes.Pill,
         color = colors.searchField,
         shadowElevation = if (colors.isDark) 0.dp else 3.dp,
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
     ) {
-        Row(Modifier.height(52.dp).padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.height(56.dp).padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.Search, contentDescription = null, tint = colors.searchIcon)
             Box(Modifier.weight(1f).padding(start = 12.dp), contentAlignment = Alignment.CenterStart) {
                 if (value.isEmpty()) {
@@ -123,7 +122,7 @@ fun CeaseMenu(
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        shape = CeaseShape,
+        shape = CeaseShapes.Menu,
         containerColor = CeaseTheme.colors.menu,
         tonalElevation = 0.dp,
         shadowElevation = 8.dp,
@@ -144,28 +143,25 @@ fun CeaseMenuItem(text: @Composable () -> Unit, onClick: () -> Unit) {
 fun DialogButton(text: String, onClick: () -> Unit, color: Color = CeaseTheme.colors.accent) {
     TextButton(
         onClick = onClick,
-        shape = CeaseShape,
+        shape = CeaseShapes.Pill,
         colors = ButtonDefaults.textButtonColors(contentColor = color),
-    ) { Text(text.uppercase(), style = Type.ButtonSmall) }
+    ) { Text(text, style = Type.BodyMedium) }
 }
 
 @Composable
 fun CeaseDialog(
     onDismiss: () -> Unit,
     title: String? = null,
-    settingsStyle: Boolean = false,
-    containerColor: Color = if (settingsStyle) CeaseTheme.colors.settingsDialog else CeaseTheme.colors.menu,
-    inkColor: Color = if (settingsStyle) CeaseTheme.colors.settingsInk else CeaseTheme.colors.menuInk,
     confirmButton: @Composable () -> Unit = {},
     dismissButton: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = CeaseShape,
-        containerColor = containerColor,
+        shape = CeaseShapes.Dialog,
+        containerColor = CeaseTheme.colors.menu,
         tonalElevation = 0.dp,
-        title = title?.let { { Text(it, color = inkColor, style = Type.Heading) } },
+        title = title?.let { { Text(it, color = CeaseTheme.colors.menuInk, style = Type.Heading) } },
         text = content,
         confirmButton = confirmButton,
         dismissButton = dismissButton,
@@ -179,27 +175,24 @@ fun CeaseConfirmDialog(
     dismissLabel: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-    settingsStyle: Boolean = false,
 ) {
     CeaseDialog(
         onDismiss = onDismiss,
-        settingsStyle = settingsStyle,
         confirmButton = { DialogButton(confirmLabel, onConfirm) },
         dismissButton = { DialogButton(dismissLabel, onDismiss) },
     ) {
-        Text(message, color = if (settingsStyle) CeaseTheme.colors.settingsInk else CeaseTheme.colors.menuInk, style = Type.Body)
+        Text(message, color = CeaseTheme.colors.menuInk, style = Type.Body)
     }
 }
 
 @Composable
-fun UnfreezeAllDialog(vm: MainViewModel, settingsStyle: Boolean = false, onDismiss: () -> Unit) {
+fun UnfreezeAllDialog(vm: MainViewModel, onDismiss: () -> Unit) {
     CeaseConfirmDialog(
-        message = "Are you sure you want to unfreeze all apps in your list?",
-        confirmLabel = "Yes",
-        dismissLabel = "No",
+        message = "Are you sure you want to unfreeze all apps in your tabs?",
+        confirmLabel = "Unfreeze",
+        dismissLabel = "Cancel",
         onConfirm = { onDismiss(); vm.unfreezeAll() },
         onDismiss = onDismiss,
-        settingsStyle = settingsStyle,
     )
 }
 
@@ -213,13 +206,13 @@ fun RadioRow(
     trailing: @Composable () -> Unit = {},
 ) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 4.dp),
+        Modifier.fillMaxWidth().clip(CeaseShapes.Placeholder).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(
             selected = selected,
             onClick = onClick,
-            colors = RadioButtonDefaults.colors(selectedColor = CeaseTheme.colors.accent, unselectedColor = mutedColor),
+            colors = ceaseRadioColors(mutedColor),
         )
         Text(label, color = inkColor, style = Type.Body, modifier = Modifier.weight(1f).padding(start = 8.dp))
         trailing()

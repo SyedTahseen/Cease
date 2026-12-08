@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.util.Log
 import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -22,6 +23,7 @@ import java.util.UUID
 
 private fun RootShell.Result.failureText(prefix: String = "Failed") = "$prefix: ${output.take(200)}"
 
+private const val TAG = "MainViewModel"
 private const val LAUNCH_INTENT_ATTEMPTS = 6
 private const val LAUNCH_INTENT_RETRY_MS = 150L
 
@@ -58,6 +60,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var sortByUpdate by mutableStateOf(false)
     var onlyFrozen by mutableStateOf(false)
     var onlyNotFrozen by mutableStateOf(false)
+    var onlyRunning by mutableStateOf(false)
     var showSystemWarning by mutableStateOf(false)
     var hideSystemWarning by mutableStateOf(prefs.hideSystemWarning); private set
 
@@ -106,22 +109,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     val inForceStopTab: Boolean get() = tabsEnabled && tabMode(currentTabId) == Mode.FORCE_STOP
 
-    private fun protectedPackages(): Set<String> {
-        val app = getApplication<Application>()
-        return setOfNotNull(
-            app.packageName,
-            app.packageManager.homePackage(),
-            "android",
-            "com.android.systemui",
-            "com.android.settings",
-            "com.android.phone",
-            "com.android.providers.telephony",
-            "com.android.inputmethod.latin",
-            "com.google.android.gms",
-            "com.google.android.gsf",
-        )
-    }
-
     init {
         refreshList()
         checkRoot()
@@ -166,7 +153,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 mode = mode,
                 isStopped = mode == Mode.FORCE_STOP && info.isStopped,
             )
-        } catch (e: PackageManager.NameNotFoundException) {
+        } catch (_: PackageManager.NameNotFoundException) {
             null
         }
     }
@@ -249,7 +236,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun clearList() {
         val target = visibleItems
         if (working || target.isEmpty()) return
-        removeApps(target) { message = "Removed ${target.size} app(s)" }
+        removeApps(target) { message = "Removed ${appCount(target.size)}" }
     }
 
     fun tabMode(id: String): Mode =
@@ -335,7 +322,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun addTab(name: String, mode: Mode) {
-        val clean = name.trim().ifEmpty { "TAB ${tabs.size + 1}" }
+        val clean = name.trim().ifEmpty { "Tab ${tabs.size + 1}" }
         val tab = TabItem(UUID.randomUUID().toString().take(8), clean, mode)
         tabs = tabs + tab
         saveTabs()
@@ -397,7 +384,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun unfreezeAll() {
-        val targets = visibleItems.filter { it.mode == Mode.FREEZE && it.isFrozen }.map { it.packageName }
+        val targets = items.filter { it.mode == Mode.FREEZE && it.isFrozen }.map { it.packageName }
         if (targets.isEmpty()) { message = "No frozen apps to unfreeze"; return }
         unfreeze(targets)
     }
@@ -460,7 +447,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             allLoading = allApps.isEmpty()
             allApps = withContext(Dispatchers.IO) {
                 val pm = getApplication<Application>().packageManager
-                val blocked = protectedPackages()
+                val blocked = getApplication<Application>().protectedPackages()
                 pm.installedPackages()
                     .filter { it.packageName !in blocked && it.applicationInfo != null }
                     .map {
@@ -485,13 +472,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             (it.isSystem == showSystem) &&
                 (query.isBlank() || it.matches(query)) &&
                 (!onlyFrozen || it.isFrozen) &&
-                (!onlyNotFrozen || !it.isFrozen)
+                (!onlyNotFrozen || !it.isFrozen) &&
+                (!onlyRunning || (!it.isFrozen && !it.isStopped))
         }
         if (sortByUpdate) list = list.sortedByDescending { it.updateTime }
         return if (sortSelectedFirst) list.sortedByDescending { it.packageName in listPkgs } else list
     }
 
+    private fun toastIfStillNoRoot() =
+        checkRoot { ok -> if (!ok) toast("Root access not granted") }
+
     fun slideAction(): Boolean {
+        if (rootOk == false) { toastIfStillNoRoot(); return false }
         if (items.isEmpty()) { message = "No apps yet. Tap the bar below to choose apps."; return false }
         val list = visibleItems
         if (list.isEmpty()) { message = "No apps in this tab. Tap the bar below to add apps."; return false }
@@ -520,8 +512,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             refreshList()
             message = if (result.success) {
                 listOfNotNull(
-                    if (toFreeze.isNotEmpty()) "Frozen ${toFreeze.size} app(s)" else null,
-                    if (toStop.isNotEmpty()) "Stopped ${toStop.size} app(s)" else null,
+                    if (toFreeze.isNotEmpty()) "Frozen ${appCount(toFreeze.size)}" else null,
+                    if (toStop.isNotEmpty()) "Stopped ${appCount(toStop.size)}" else null,
                 ).joinToString(", ")
             } else {
                 result.failureText()
@@ -561,10 +553,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 ctx.startActivity(launch, noAnim)
                 return true
-            } catch (_: RuntimeException) {
+            } catch (e: RuntimeException) {
+                Log.w(TAG, "Couldn't start ${item.packageName}", e)
             }
         }
-        message = "${item.label} can't be launched"
+        message = "Couldn't launch ${item.label}"
         return false
     }
 
@@ -606,11 +599,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         action: (List<String>) -> RootShell.Result,
     ) {
         if (pkgs.isEmpty() || working) return
+        if (rootOk == false) { toastIfStillNoRoot(); return }
         viewModelScope.launch {
             working = true
             val result = withContext(Dispatchers.IO) { action(pkgs) }
             refreshList()
-            message = if (result.success) "$verb ${pkgs.size} app(s)" else result.failureText()
+            message = if (result.success) "$verb ${appCount(pkgs.size)}" else result.failureText()
             working = false
         }
     }

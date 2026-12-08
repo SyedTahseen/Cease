@@ -3,6 +3,7 @@ package com.cease.io
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -15,15 +16,19 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 class AutoFreezeService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var wakeLock: PowerManager.WakeLock? = null
     private var lastHomeAt = 0L
     private var inForeground = false
+    private val worker: ExecutorService = Executors.newSingleThreadExecutor()
     private val freezeTask = Runnable { runFreeze() }
 
     private val receiver = object : BroadcastReceiver() {
@@ -49,7 +54,8 @@ class AutoFreezeService : Service() {
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
         try {
             ServiceCompat.startForeground(this, NOTIF_ID, buildNotification(), type)
-        } catch (_: RuntimeException) {
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Could not start foreground service", e)
             stopSelf()
             return
         }
@@ -75,6 +81,7 @@ class AutoFreezeService : Service() {
     override fun onDestroy() {
         cancel()
         runCatching { unregisterReceiver(receiver) }
+        worker.shutdown()
         super.onDestroy()
     }
 
@@ -110,11 +117,12 @@ class AutoFreezeService : Service() {
     private fun runFreeze() {
         val ctx = applicationContext
         val lock = wakeLock
-        Thread {
+        worker.execute {
             runCatching { AutoFreezer.run(ctx) }
-
+                .onSuccess { r -> if (r.total > 0) handler.post { notifyFrozen(r) } }
+                .onFailure { Log.w(TAG, "Auto freeze failed", it) }
             handler.post { if (wakeLock === lock) releaseLock() }
-        }.start()
+        }
     }
 
     private fun createChannel() {
@@ -122,19 +130,47 @@ class AutoFreezeService : Service() {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL, "Auto Freeze", NotificationManager.IMPORTANCE_MIN),
         )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_DONE, "Freeze Results", NotificationManager.IMPORTANCE_LOW),
+        )
     }
 
     private fun buildNotification(): Notification =
         NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Auto Freeze is on")
+            .setSmallIcon(R.drawable.ic_cease_star)
+            .setContentTitle("Auto Freeze")
             .setContentText(AppPrefs(this).autoMode.label)
+            .setContentIntent(
+                PendingIntent.getActivity(
+                    this, 0,
+                    Intent(this, MainActivity::class.java),
+                    PendingIntent.FLAG_IMMUTABLE,
+                ),
+            )
             .setOngoing(true)
+            .setSilent(true)
             .build()
 
+    private fun notifyFrozen(r: AutoFreezer.Result) {
+        val text = listOfNotNull(
+            if (r.frozen > 0) "${appCount(r.frozen)} frozen" else null,
+            if (r.stopped > 0) "${appCount(r.stopped)} stopped" else null,
+        ).joinToString(", ")
+        val notif = NotificationCompat.Builder(this, CHANNEL_DONE)
+            .setSmallIcon(R.drawable.ic_cease_star)
+            .setContentTitle("Cease")
+            .setContentText(text)
+            .setAutoCancel(true)
+            .build()
+        getSystemService(NotificationManager::class.java).notify(NOTIF_DONE_ID, notif)
+    }
+
     companion object {
+        private const val TAG = "AutoFreezeService"
         private const val CHANNEL = "autofreeze"
+        private const val CHANNEL_DONE = "autofreeze_done"
         private const val NOTIF_ID = 1
+        private const val NOTIF_DONE_ID = 2
         private const val HOME_SETTLE_MS = 700L
         private const val DOUBLE_TAP_MS = 500L
 

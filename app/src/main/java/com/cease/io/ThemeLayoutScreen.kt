@@ -30,11 +30,10 @@ fun ThemeLayoutScreen(vm: MainViewModel) {
     val displayPercent = (vm.dpiScale * 100).roundToInt()
 
     SettingsPage(title = "Theme & layout", onBack = { vm.closeThemeLayout() }) {
-        SectionLabel("Theme")
+        SectionLabel("Appearance")
         SettingRow(
             title = "Theme",
             subtitle = vm.themeMode.label,
-            divider = false,
             onClick = { dialog = LayoutDialog.THEME },
         )
 
@@ -52,7 +51,6 @@ fun ThemeLayoutScreen(vm: MainViewModel) {
         SettingRow(
             title = "Display size",
             subtitle = displayLabel(displayPercent),
-            divider = false,
             onClick = { dialog = LayoutDialog.DISPLAY },
         )
 
@@ -61,14 +59,13 @@ fun ThemeLayoutScreen(vm: MainViewModel) {
             title = "Enable tabs",
             checked = vm.tabsEnabled,
             subtitle = "Show tabs on top of the apps grid. Long press a tab to add or rename tabs.",
-            divider = false,
         ) { vm.updateTabsEnabled(it) }
     }
 
     val close = { dialog = null }
     when (dialog) {
         LayoutDialog.THEME -> ChoiceDialog(
-            title = "Set theme",
+            title = "Theme",
             options = ThemeMode.entries,
             isSelected = { it == vm.themeMode },
             label = { it.label },
@@ -84,7 +81,7 @@ fun ThemeLayoutScreen(vm: MainViewModel) {
             onDismiss = close,
         )
         LayoutDialog.ICON -> ChoiceDialog(
-            title = "Set icon size",
+            title = "Icon size",
             options = IconSizeOption.entries,
             isSelected = { it == vm.iconSize },
             label = { it.label },
@@ -117,7 +114,6 @@ private fun <T> ChoiceDialog(
     CeaseDialog(
         onDismiss = onDismiss,
         title = title,
-        settingsStyle = true,
         dismissButton = { DialogButton("Cancel", onDismiss) },
     ) {
         Column(Modifier.verticalScroll(rememberScrollState())) {

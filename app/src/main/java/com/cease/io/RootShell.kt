@@ -1,5 +1,7 @@
 package com.cease.io
 
+import android.util.Log
+
 private val PACKAGE_NAME = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)*")
 
 fun isSafePackageName(name: String): Boolean = PACKAGE_NAME.matches(name)
@@ -9,16 +11,19 @@ object RootShell {
 
     fun isRootAvailable(): Boolean = run("id").let { it.success && it.output.contains("uid=0") }
 
-    fun run(vararg commands: String): Result = try {
+    fun run(vararg commands: String): Result = if (commands.isEmpty()) Result(true, "") else try {
         val process = ProcessBuilder("su").redirectErrorStream(true).start()
         process.outputStream.bufferedWriter().use { writer ->
-            commands.forEach { writer.write(it); writer.newLine() }
-            writer.write("exit")
+            writer.write("status=0")
+            writer.newLine()
+            commands.forEach { writer.write("$it || status=1"); writer.newLine() }
+            writer.write("exit \$status")
             writer.newLine()
         }
         val output = process.inputStream.bufferedReader().use { it.readText() }
         Result(process.waitFor() == 0, output.trim())
     } catch (e: Exception) {
+        Log.w("RootShell", "su failed", e)
         Result(false, e.message ?: "su not available")
     }
 

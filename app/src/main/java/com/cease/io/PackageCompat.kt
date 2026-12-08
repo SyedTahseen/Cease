@@ -1,10 +1,13 @@
 package com.cease.io
 
+import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.core.content.ContextCompat
 
 internal fun PackageManager.appInfo(pkg: String): ApplicationInfo =
     if (Build.VERSION.SDK_INT >= 33) {
@@ -40,3 +43,20 @@ internal fun PackageManager.homePackage(): String? {
     }
     return info?.activityInfo?.packageName
 }
+
+internal fun Context.protectedPackages(): Set<String> = setOfNotNull(
+    packageName,
+    packageManager.homePackage(),
+    "android",
+    "com.android.systemui",
+    "com.android.settings",
+    "com.android.phone",
+    "com.android.providers.telephony",
+    "com.android.inputmethod.latin",
+    "com.google.android.gms",
+    "com.google.android.gsf",
+)
+
+internal fun Context.hasNotificationPermission(): Boolean =
+    Build.VERSION.SDK_INT < 33 ||
+        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED

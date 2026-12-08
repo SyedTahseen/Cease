@@ -57,7 +57,7 @@ Pick your apps once. After that, a single slide can freeze or force stop them al
 | 🔓 **Tap to open** | Tapping an app unfreezes it and launches it |
 | 🗂️ **Tabs (folders)** | Group apps, for example Work, Games and Social. Swipe left and right to switch |
 | 🛑 **Two modes** | *Freeze* disables the app. *Force stop* just stops it |
-| 🤖 **Auto Freeze** | Freeze automatically when the screen turns off, when you tap Home, or when you double-tap Home |
+| 🤖 **Auto freeze** | Freeze automatically when the screen turns off, when you tap Home, or when you double-tap Home |
 | 🔍 **Search** | Find your apps right inside the grid |
 | 📌 **Home screen shortcuts** | Pin a one-tap launcher for any frozen app |
 | 🎨 **Themes** | System, Light, Dark and Spark |
@@ -81,7 +81,7 @@ Pick your apps once. After that, a single slide can freeze or force stop them al
 | Add, rename or delete a tab | Tap the selected tab, or long-press any tab |
 | Unfreeze everything | Bar menu (⋮) → **Unfreeze all** |
 | Change the look | Bar menu (⋮) → **Settings** → **Theme & layout** |
-| Freeze automatically | **Settings** → **Auto Freeze** |
+| Freeze automatically | **Settings** → **Auto freeze** |
 
 ## Download
 

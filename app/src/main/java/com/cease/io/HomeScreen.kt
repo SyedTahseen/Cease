@@ -1,9 +1,7 @@
 package com.cease.io
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,7 +44,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(vm: MainViewModel, onClose: () -> Unit) {
-    val snackbar = rememberMessageSnackbar(vm)
+    MessageToast(vm)
     val scope = rememberCoroutineScope()
     var menuOpen by remember { mutableStateOf(false) }
     var sheetApp by remember { mutableStateOf<AppItem?>(null) }
@@ -61,16 +58,12 @@ fun HomeScreen(vm: MainViewModel, onClose: () -> Unit) {
         }
     }
 
-    val rootOk = vm.rootOk == true
-    val label = if (vm.rootOk == false) "Root access required" else "APPS"
-
     Scaffold(
         containerColor = CeaseTheme.colors.panel,
-        snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             SlideToAct(
-                label = label,
-                enabled = rootOk && !vm.working,
+                label = "APPS",
+                enabled = vm.rootOk != null && !vm.working,
                 style = vm.sliderStyle,
                 onLabelClick = { vm.openPicker() },
                 onComplete = {
@@ -172,10 +165,7 @@ fun HomeScreen(vm: MainViewModel, onClose: () -> Unit) {
                     Box(
                         Modifier
                             .fillMaxSize()
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) { vm.openPicker() }
+                            .clickableNoIndication { vm.openPicker() }
                             .padding(32.dp),
                         contentAlignment = Alignment.Center,
                     ) {

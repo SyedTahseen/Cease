@@ -3,9 +3,7 @@ package com.cease.io
 import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
@@ -36,7 +34,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -46,7 +43,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,20 +52,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import kotlin.math.PI
 import kotlin.math.sin
-
-val SetupBlue = Color(0xFF0277BD)
-private val SetupYellow = Color(0xFFFFD600)
-private val SetupDialogGrey = Color(0xFF424242)
 
 private enum class SetupState { OK, WARN, ERROR }
 
@@ -85,7 +76,7 @@ fun SetupScreen(vm: MainViewModel) {
     BackHandler(enabled = vm.setupPage == 1 || vm.setupDone) {
         if (vm.setupDone) vm.closeSetup() else vm.setupBack()
     }
-    Box(Modifier.fillMaxSize().background(SetupBlue)) {
+    Box(Modifier.fillMaxSize().background(CeaseTheme.colors.panel)) {
         Snowfall()
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             if (vm.setupPage == 0 && !vm.setupDone) WelcomePage(vm) else ChecklistPage(vm)
@@ -143,7 +134,7 @@ private fun FlakeView(f: Flake, wPx: Float, hPx: Float) {
     val sizePx = with(LocalDensity.current) { f.sizeSp.sp.toPx() * 1.3f }
     Text(
         "\u2744\uFE0E",
-        color = Color.White.copy(alpha = f.alpha),
+        color = CeaseTheme.colors.accent.copy(alpha = f.alpha),
         fontSize = f.sizeSp.sp,
         modifier = Modifier.graphicsLayer {
             translationX = f.x * wPx + sin(progress * 2f * PI.toFloat() * 2f) * f.swayDp.dp.toPx()
@@ -159,11 +150,11 @@ private fun BoxScope.WelcomePage(vm: MainViewModel) {
         Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Welcome to Cease", color = Color.White, style = Type.Headline, textAlign = TextAlign.Center)
+        Text("Welcome to Cease", color = CeaseTheme.colors.rowTitle, style = Type.Headline, textAlign = TextAlign.Center)
         Spacer(Modifier.height(16.dp))
         Text(
             "A box to freeze and store the apps you rarely use.",
-            color = Color.White.copy(alpha = 0.85f),
+            color = CeaseTheme.colors.rowSubtitle,
             style = Type.Body,
             textAlign = TextAlign.Center,
         )
@@ -171,12 +162,12 @@ private fun BoxScope.WelcomePage(vm: MainViewModel) {
         Button(
             onClick = { vm.setupNext() },
             modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(20.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = SetupYellow, contentColor = Color.Black),
+            shape = CeaseShapes.Card,
+            colors = ButtonDefaults.buttonColors(containerColor = CeaseTheme.colors.accent, contentColor = CeaseTheme.colors.onAccent),
         ) {
             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
             Spacer(Modifier.width(12.dp))
-            Text("Get started", style = Type.ButtonSmall)
+            Text("Get started", style = Type.BodyMedium)
         }
     }
 }
@@ -193,10 +184,7 @@ private fun ChecklistPage(vm: MainViewModel) {
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
 
     val rootGranted = vm.rootOk == true
-    val notifGranted = remember(tick, resume) {
-        Build.VERSION.SDK_INT < 33 ||
-            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-    }
+    val notifGranted = remember(tick, resume) { ctx.hasNotificationPermission() }
     val batteryOk = remember(tick, resume) {
         (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(ctx.packageName)
     }
@@ -215,7 +203,7 @@ private fun ChecklistPage(vm: MainViewModel) {
         ),
         SetupItem(
             title = "Allow background running",
-            hint = "On some phones, Cease needs \"unrestricted background running\" so Auto Freeze keeps working",
+            hint = "On some phones, Cease needs \"unrestricted background running\" so auto freeze keeps working",
             state = if (batteryOk) SetupState.OK else SetupState.WARN,
             onClick = {
                 val request = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
@@ -227,7 +215,7 @@ private fun ChecklistPage(vm: MainViewModel) {
         ),
         SetupItem(
             title = "Enable notification permission",
-            hint = "Lets the Auto Freeze service keep running in the background",
+            hint = "Lets the auto freeze service keep running in the background",
             state = if (notifGranted) SetupState.OK else SetupState.WARN,
             onClick = {
                 if (!askedNotif) {
@@ -247,17 +235,17 @@ private fun ChecklistPage(vm: MainViewModel) {
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp)) {
-            Text("Set up Cease", color = Color.White, style = Type.Headline)
+            Text("Set up Cease", color = CeaseTheme.colors.rowTitle, style = Type.Headline)
             Spacer(Modifier.height(16.dp))
             Text(
                 "To freeze apps, Cease needs root access.",
-                color = Color.White,
+                color = CeaseTheme.colors.rowTitle,
                 style = Type.Body,
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                "Cease only freezes the apps you choose, and only when you ask it to or when Auto Freeze is on.",
-                color = Color.White.copy(alpha = 0.85f),
+                "Cease only freezes the apps you choose, and only when you ask it to or when auto freeze is on.",
+                color = CeaseTheme.colors.rowSubtitle,
                 style = Type.Small,
             )
             Spacer(Modifier.height(20.dp))
@@ -269,15 +257,15 @@ private fun ChecklistPage(vm: MainViewModel) {
             onClick = { vm.finishSetup() },
             enabled = rootGranted,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 20.dp).height(56.dp),
-            shape = RoundedCornerShape(20.dp),
+            shape = CeaseShapes.Card,
             colors = ButtonDefaults.buttonColors(
-                containerColor = SetupYellow,
-                contentColor = Color.Black,
-                disabledContainerColor = Color.White.copy(alpha = 0.15f),
-                disabledContentColor = Color.White.copy(alpha = 0.45f),
+                containerColor = CeaseTheme.colors.accent,
+                contentColor = CeaseTheme.colors.onAccent,
+                disabledContainerColor = CeaseTheme.colors.switchTrackOff,
+                disabledContentColor = CeaseTheme.colors.settingsDisabledInk,
             ),
         ) {
-            Text(if (vm.setupDone) "Done" else "Finish setup", style = Type.ButtonSmall)
+            Text(if (vm.setupDone) "Done" else "Finish setup", style = Type.BodyMedium)
         }
     }
 
@@ -285,13 +273,11 @@ private fun ChecklistPage(vm: MainViewModel) {
         CeaseDialog(
             onDismiss = { rootFailed = false },
             title = "Couldn't get root permission",
-            containerColor = SetupDialogGrey,
-            inkColor = Color.White,
             confirmButton = { DialogButton("OK", { rootFailed = false }) },
         ) {
             Text(
                 "Please ensure your device has been rooted, and allow Cease in your root manager (Magisk / KernelSU).",
-                color = Color.White,
+                color = CeaseTheme.colors.rowTitle,
             )
         }
     }
@@ -299,24 +285,24 @@ private fun ChecklistPage(vm: MainViewModel) {
 
 @Composable
 private fun ModeChoice(vm: MainViewModel) {
-    Text("What should Cease do with your apps?", color = Color.White, style = Type.Heading)
+    Text("What should Cease do with your apps?", color = CeaseTheme.colors.rowTitle, style = Type.Heading)
     Spacer(Modifier.height(4.dp))
     Mode.entries.forEach { m ->
         Row(
-            Modifier.fillMaxWidth().clickable { vm.updateDefaultMode(m) }.padding(vertical = 8.dp),
+            Modifier.fillMaxWidth().clip(CeaseShapes.Placeholder).clickable { vm.updateDefaultMode(m) }.padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.Top,
         ) {
             RadioButton(
                 selected = vm.defaultMode == m,
                 onClick = { vm.updateDefaultMode(m) },
-                colors = RadioButtonDefaults.colors(selectedColor = SetupYellow, unselectedColor = Color.White),
+                colors = ceaseRadioColors(CeaseTheme.colors.rowTitle),
             )
             Column(Modifier.padding(start = 8.dp, top = 2.dp)) {
-                Text(m.label, color = Color.White, style = Type.BodyMedium)
+                Text(m.label, color = CeaseTheme.colors.rowTitle, style = Type.BodyMedium)
                 Text(
                     if (m == Mode.FREEZE) "Disables the app until you open it from Cease."
                     else "Stops the app and its background work. It stays enabled.",
-                    color = Color.White.copy(alpha = 0.85f),
+                    color = CeaseTheme.colors.rowSubtitle,
                     style = Type.Small,
                 )
             }
@@ -328,17 +314,17 @@ private fun ModeChoice(vm: MainViewModel) {
 @Composable
 private fun SetupItemRow(item: SetupItem) {
     Row(
-        Modifier.fillMaxWidth().clickable(enabled = item.state != SetupState.OK, onClick = item.onClick).padding(vertical = 14.dp),
+        Modifier.fillMaxWidth().clip(CeaseShapes.Placeholder).clickable(enabled = item.state != SetupState.OK, onClick = item.onClick).padding(horizontal = 8.dp, vertical = 14.dp),
         verticalAlignment = Alignment.Top,
     ) {
         StatusIcon(item.state)
         Spacer(Modifier.width(20.dp))
         Column(Modifier.weight(1f)) {
-            Text(item.title, color = Color.White, style = Type.Heading)
+            Text(item.title, color = CeaseTheme.colors.rowTitle, style = Type.Heading)
             if (item.state != SetupState.OK) {
                 Text(
                     item.hint,
-                    color = Color.White.copy(alpha = 0.85f),
+                    color = CeaseTheme.colors.rowSubtitle,
                     style = Type.Small,
                     modifier = Modifier.padding(top = 4.dp),
                 )

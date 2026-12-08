@@ -2,7 +2,6 @@ package com.cease.io
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.LaunchedEffect
@@ -55,10 +54,7 @@ class MainActivity : ComponentActivity() {
         if (i?.action != ACTION_LAUNCH) return
         val pkg = i.getStringExtra(EXTRA_PKG) ?: return
         i.action = null
-        vm.launchByPackage(pkg) { ok ->
-            if (ok) finish()
-            else Toast.makeText(this, "Couldn't launch app", Toast.LENGTH_SHORT).show()
-        }
+        vm.launchByPackage(pkg) { ok -> if (ok) finish() }
     }
 
     override fun onStop() {
