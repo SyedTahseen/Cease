@@ -186,12 +186,13 @@ fun CeaseConfirmDialog(
 }
 
 @Composable
-fun UnfreezeAllDialog(vm: MainViewModel, onDismiss: () -> Unit) {
+fun UnfreezeAllDialog(vm: MainViewModel, currentTabOnly: Boolean = false, onDismiss: () -> Unit) {
     CeaseConfirmDialog(
-        message = "Are you sure you want to unfreeze all apps in your tabs?",
+        message = if (currentTabOnly && vm.tabsEnabled) "Are you sure you want to unfreeze all apps in this tab?"
+                  else "Are you sure you want to unfreeze all apps in your tabs?",
         confirmLabel = "Unfreeze",
         dismissLabel = "Cancel",
-        onConfirm = { onDismiss(); vm.unfreezeAll() },
+        onConfirm = { onDismiss(); if (currentTabOnly) vm.unfreezeCurrentTab() else vm.unfreezeAll() },
         onDismiss = onDismiss,
     )
 }

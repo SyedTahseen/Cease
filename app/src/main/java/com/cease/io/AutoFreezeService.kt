@@ -180,7 +180,7 @@ class AutoFreezeService : Service() {
             runCatching {
                 if (AppPrefs(app).autoMode == AutoMode.NEVER) app.stopService(intent)
                 else ContextCompat.startForegroundService(app, intent)
-            }
+            }.onFailure { Log.w(TAG, "Couldn't sync auto freeze service", it) }
         }
     }
 }

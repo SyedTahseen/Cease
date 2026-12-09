@@ -2,7 +2,6 @@ package com.cease.io
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -107,7 +106,7 @@ fun AppActionSheet(vm: MainViewModel, app: AppItem, onDismiss: () -> Unit) {
             SheetDivider()
             SheetRow("Configure in other apps", icon = Icons.Default.Settings) {
                 onDismiss()
-                openExternal(ctx, vm, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")))
+                openExternal(ctx, vm, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri(pkg)))
             }
             SheetRow("Add to launcher", icon = Icons.Default.Add) {
                 onDismiss()
@@ -117,7 +116,7 @@ fun AppActionSheet(vm: MainViewModel, app: AppItem, onDismiss: () -> Unit) {
             }
             SheetRow("Uninstall", icon = Icons.Default.Delete) {
                 onDismiss()
-                openExternal(ctx, vm, Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg")))
+                openExternal(ctx, vm, Intent(Intent.ACTION_DELETE, packageUri(pkg)))
             }
         }
     }
@@ -147,8 +146,9 @@ fun AppActionSheet(vm: MainViewModel, app: AppItem, onDismiss: () -> Unit) {
 }
 
 private fun openExternal(ctx: Context, vm: MainViewModel, intent: Intent) {
-    val opened = runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
-    if (!opened) vm.message = "Couldn't open this screen"
+    if (!ctx.tryStartActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))) {
+        vm.message = "Couldn't open this screen"
+    }
 }
 
 @Composable

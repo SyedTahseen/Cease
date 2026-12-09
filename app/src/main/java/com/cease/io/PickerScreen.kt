@@ -85,17 +85,8 @@ fun PickerScreen(vm: MainViewModel) {
                             RadioItem("Update time", vm.sortByUpdate) { vm.sortByUpdate = true }
                             MenuHeader("Options")
                             CheckItem("Selected first", vm.sortSelectedFirst) { vm.sortSelectedFirst = !vm.sortSelectedFirst }
-                            CheckItem("Only frozen", vm.onlyFrozen) {
-                                vm.onlyFrozen = !vm.onlyFrozen
-                                if (vm.onlyFrozen) { vm.onlyNotFrozen = false; vm.onlyRunning = false }
-                            }
-                            CheckItem("Only not frozen", vm.onlyNotFrozen) {
-                                vm.onlyNotFrozen = !vm.onlyNotFrozen
-                                if (vm.onlyNotFrozen) { vm.onlyFrozen = false; vm.onlyRunning = false }
-                            }
-                            CheckItem("Only running", vm.onlyRunning) {
-                                vm.onlyRunning = !vm.onlyRunning
-                                if (vm.onlyRunning) { vm.onlyFrozen = false; vm.onlyNotFrozen = false }
+                            PickerFilter.entries.forEach { filter ->
+                                CheckItem(filter.label, vm.pickerFilter == filter) { vm.togglePickerFilter(filter) }
                             }
                         }
                     }
@@ -200,27 +191,30 @@ private fun MenuHeader(title: String) {
 }
 
 @Composable
-private fun RadioItem(text: String, selected: Boolean, onClick: () -> Unit) {
+private fun OptionItem(text: String, onClick: () -> Unit, control: @Composable () -> Unit) {
     CeaseMenuItem(
-        text = { Row(Modifier.width(200.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(text, Modifier.weight(1f)); RadioButton(
-                selected = selected,
-                onClick = null,
-                colors = ceaseRadioColors(CeaseTheme.colors.menuMuted),
-            )
-        } },
+        text = {
+            Row(Modifier.width(200.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(text, Modifier.weight(1f))
+                control()
+            }
+        },
         onClick = onClick,
     )
 }
 
 @Composable
+private fun RadioItem(text: String, selected: Boolean, onClick: () -> Unit) {
+    OptionItem(text, onClick) {
+        RadioButton(selected = selected, onClick = null, colors = ceaseRadioColors(CeaseTheme.colors.menuMuted))
+    }
+}
+
+@Composable
 private fun CheckItem(text: String, checked: Boolean, onClick: () -> Unit) {
-    CeaseMenuItem(
-        text = { Row(Modifier.width(200.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(text, Modifier.weight(1f)); Checkbox(checked = checked, onCheckedChange = null, colors = ceaseCheckboxColors())
-        } },
-        onClick = onClick,
-    )
+    OptionItem(text, onClick) {
+        Checkbox(checked = checked, onCheckedChange = null, colors = ceaseCheckboxColors())
+    }
 }
 
 @Composable

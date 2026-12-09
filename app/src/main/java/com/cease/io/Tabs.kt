@@ -55,8 +55,8 @@ fun UnderlineTab(
     trailing: @Composable () -> Unit = {},
 ) {
     val colors = CeaseTheme.colors
-    val textColor by animateColorAsState(if (selected) colors.tabAccent else colors.tabIdle, tween(180), label = "tabText")
-    val barColor by animateColorAsState(colors.tabAccent.copy(alpha = if (selected) 1f else 0f), tween(180), label = "tabBar")
+    val textColor by animateColorAsState(if (selected) colors.accent else colors.tabIdle, tween(180), label = "tabText")
+    val barColor by animateColorAsState(colors.accent.copy(alpha = if (selected) 1f else 0f), tween(180), label = "tabBar")
     Column(modifier.padding(horizontal = 12.dp).width(IntrinsicSize.Max)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -103,7 +103,7 @@ fun TabBar(vm: MainViewModel) {
                     Icon(
                         Icons.Default.ArrowDropDown,
                         contentDescription = if (selected) "Tab menu" else null,
-                        tint = colors.tabAccent,
+                        tint = colors.accent,
                         modifier = Modifier.size(24.dp).alpha(arrowAlpha),
                     )
                 }

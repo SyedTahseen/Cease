@@ -3,7 +3,6 @@ package com.cease.io
 import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
@@ -94,7 +93,7 @@ private class Flake(
     val spin: Float,
 )
 
-private val flakes = listOf(
+private val FLAKES = listOf(
     Flake(0.04f, 64, 16000, 0.05f, 22, 0.20f, 0.5f),
     Flake(0.18f, 34, 11000, 0.55f, 14, 0.28f, -1f),
     Flake(0.30f, 90, 20000, 0.30f, 26, 0.14f, 0.4f),
@@ -115,7 +114,7 @@ private fun Snowfall() {
         val density = LocalDensity.current
         val wPx = with(density) { maxWidth.toPx() }
         val hPx = with(density) { maxHeight.toPx() }
-        flakes.forEach { FlakeView(it, wPx, hPx) }
+        FLAKES.forEach { FlakeView(it, wPx, hPx) }
     }
 }
 
@@ -207,9 +206,9 @@ private fun ChecklistPage(vm: MainViewModel) {
             state = if (batteryOk) SetupState.OK else SetupState.WARN,
             onClick = {
                 val request = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-                    .setData(Uri.parse("package:${ctx.packageName}"))
-                if (runCatching { ctx.startActivity(request) }.isFailure) {
-                    runCatching { ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+                    .setData(packageUri(ctx.packageName))
+                if (!ctx.tryStartActivity(request)) {
+                    ctx.tryStartActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                 }
             },
         ),
@@ -222,12 +221,10 @@ private fun ChecklistPage(vm: MainViewModel) {
                     askedNotif = true
                     notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 } else {
-                    runCatching {
-                        ctx.startActivity(
-                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName),
-                        )
-                    }
+                    ctx.tryStartActivity(
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName),
+                    )
                 }
             },
         ),

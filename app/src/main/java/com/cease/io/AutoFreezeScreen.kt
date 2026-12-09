@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
-private val DelayOptions = listOf(0, 60, 300)
+private val DELAY_OPTIONS_SEC = listOf(0, 60, 300)
 
 private fun delayLabel(sec: Int) = when (sec) {
     0 -> "Instant"
@@ -43,7 +43,7 @@ fun AutoFreezeScreen(vm: MainViewModel) {
             title = "Screen off delay",
             value = delayLabel(vm.screenOffDelaySec),
             enabled = vm.autoMode == AutoMode.SCREEN_OFF,
-            options = DelayOptions.map { sec -> delayLabel(sec) to { vm.updateScreenOffDelay(sec) } },
+            options = DELAY_OPTIONS_SEC.map { sec -> delayLabel(sec) to { vm.updateScreenOffDelay(sec) } },
         )
 
         SectionLabel("Except for")

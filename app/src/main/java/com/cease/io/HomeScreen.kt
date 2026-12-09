@@ -210,7 +210,7 @@ fun HomeScreen(vm: MainViewModel, onClose: () -> Unit) {
     }
 
     if (confirmUnfreeze) {
-        UnfreezeAllDialog(vm) { confirmUnfreeze = false }
+        UnfreezeAllDialog(vm, currentTabOnly = true) { confirmUnfreeze = false }
     }
 }
 
@@ -228,7 +228,7 @@ private fun AppTile(app: AppItem, iconSize: IconSizeOption, onClick: () -> Unit,
             horizontalArrangement = Arrangement.Center,
         ) {
             if (app.isFrozen) {
-                CeaseStarIcon(color = colors.tabAccent, iconSize = iconSize.starDp.dp)
+                CeaseStarIcon(color = colors.accent, iconSize = iconSize.starDp.dp)
                 Spacer(Modifier.width(3.dp))
             }
             Text(

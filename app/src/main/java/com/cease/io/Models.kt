@@ -1,15 +1,8 @@
 package com.cease.io
 
-import android.content.pm.ApplicationInfo
 import androidx.compose.ui.text.TextStyle
 
 const val DEFAULT_TAB = "default"
-
-private const val FLAG_STOPPED = 1 shl 21
-
-internal val ApplicationInfo.isSystemApp: Boolean get() = flags and ApplicationInfo.FLAG_SYSTEM != 0
-
-internal val ApplicationInfo.isStopped: Boolean get() = flags and FLAG_STOPPED != 0
 
 enum class AutoMode(val label: String) {
     SCREEN_OFF("Screen off"),
@@ -28,6 +21,12 @@ enum class ThemeMode(val label: String) {
     LIGHT("Light"),
     DARK("Dark"),
     SPARK("Spark"),
+}
+
+enum class PickerFilter(val label: String) {
+    FROZEN("Only frozen"),
+    NOT_FROZEN("Only not frozen"),
+    RUNNING("Only running"),
 }
 
 enum class SliderStyle(val label: String) {

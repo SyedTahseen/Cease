@@ -92,7 +92,7 @@ fun SlideToAct(
             Modifier
                 .fillMaxHeight()
                 .width(with(density) { (offset.value + thumbPx).toDp() })
-                .background(colors.thumb.copy(alpha = 0.22f * progress)),
+                .background(colors.accent.copy(alpha = 0.22f * progress)),
         )
 
         Text(
@@ -119,7 +119,7 @@ fun SlideToAct(
                 .offset { IntOffset(sign * offset.value.roundToInt(), 0) }
                 .size(trackHeight)
                 .clip(CircleShape)
-                .background(colors.thumbOff, CircleShape)
+                .background(colors.accent, CircleShape)
                 .draggable(
                     enabled = enabled,
                     orientation = Orientation.Horizontal,
@@ -183,7 +183,7 @@ private fun CenterFreezeButton(
                 .size(buttonSize)
                 .shadow(4.dp, CircleShape)
                 .clip(CircleShape)
-                .background(colors.thumbOff, CircleShape)
+                .background(colors.accent, CircleShape)
                 .clickable(enabled = enabled && !spinning) {
                     spinning = true
                     onComplete()

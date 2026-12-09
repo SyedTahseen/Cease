@@ -58,9 +58,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var showSystem by mutableStateOf(false)
     var sortSelectedFirst by mutableStateOf(false)
     var sortByUpdate by mutableStateOf(false)
-    var onlyFrozen by mutableStateOf(false)
-    var onlyNotFrozen by mutableStateOf(false)
-    var onlyRunning by mutableStateOf(false)
+    var pickerFilter by mutableStateOf<PickerFilter?>(null); private set
     var showSystemWarning by mutableStateOf(false)
     var hideSystemWarning by mutableStateOf(prefs.hideSystemWarning); private set
 
@@ -278,7 +276,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     getApplication<Application>().contentResolver.openOutputStream(uri, "wt")!!.use {
                         it.write(json.toByteArray(Charsets.UTF_8))
                     }
-                }.isSuccess
+                }.onFailure { Log.w(TAG, "Backup write failed", it) }.isSuccess
             }
             message = if (ok) "Backup saved" else "Couldn't save backup"
         }
@@ -289,7 +287,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val text = withContext(Dispatchers.IO) {
                 runCatching {
                     getApplication<Application>().contentResolver.openInputStream(uri)!!.use { String(it.readBytes(), Charsets.UTF_8) }
-                }.getOrNull()
+                }.onFailure { Log.w(TAG, "Backup read failed", it) }.getOrNull()
             }
             if (text == null || !prefs.importJson(text)) {
                 message = "Not a valid Cease backup file"
@@ -383,9 +381,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (item.isFrozen) unfreeze(listOf(item.packageName)) else freeze(listOf(item.packageName))
     }
 
-    fun unfreezeAll() {
-        val targets = items.filter { it.mode == Mode.FREEZE && it.isFrozen }.map { it.packageName }
-        if (targets.isEmpty()) { message = "No frozen apps to unfreeze"; return }
+    fun unfreezeAll() = unfreezeFrozen(items, "No frozen apps to unfreeze")
+
+    fun unfreezeCurrentTab() =
+        if (tabsEnabled) unfreezeFrozen(itemsForTab(currentTabId), "No frozen apps in this tab") else unfreezeAll()
+
+    private fun unfreezeFrozen(scope: List<AppItem>, emptyMessage: String) {
+        val targets = scope.filter { it.mode == Mode.FREEZE && it.isFrozen }.map { it.packageName }
+        if (targets.isEmpty()) { message = emptyMessage; return }
         unfreeze(targets)
     }
 
@@ -467,16 +470,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun togglePickerFilter(filter: PickerFilter) {
+        pickerFilter = if (pickerFilter == filter) null else filter
+    }
+
+    private fun AppItem.passes(filter: PickerFilter?) = when (filter) {
+        null -> true
+        PickerFilter.FROZEN -> isFrozen
+        PickerFilter.NOT_FROZEN -> !isFrozen
+        PickerFilter.RUNNING -> !isFrozen && !isStopped
+    }
+
     fun pickerApps(): List<AppItem> {
         var list = allApps.filter {
-            (it.isSystem == showSystem) &&
-                (query.isBlank() || it.matches(query)) &&
-                (!onlyFrozen || it.isFrozen) &&
-                (!onlyNotFrozen || !it.isFrozen) &&
-                (!onlyRunning || (!it.isFrozen && !it.isStopped))
+            (it.isSystem == showSystem) && (query.isBlank() || it.matches(query)) && it.passes(pickerFilter)
         }
         if (sortByUpdate) list = list.sortedByDescending { it.updateTime }
-        return if (sortSelectedFirst) list.sortedByDescending { it.packageName in listPkgs } else list
+        if (!sortSelectedFirst) return list
+        val selected = listPkgs.toSet()
+        return list.sortedByDescending { it.packageName in selected }
     }
 
     private fun toastIfStillNoRoot() =

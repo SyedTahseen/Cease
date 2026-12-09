@@ -14,8 +14,9 @@ object AutoFreezer {
         val total get() = frozen + stopped
     }
 
-    private val notificationPkg = Regex("""NotificationRecord\(\S+\s+pkg=([A-Za-z0-9_.]+)""")
-    private val resumedPkg = Regex("""ActivityRecord\{\S+ u\d+ ([A-Za-z0-9_.]+)/""")
+    private val NOTIFICATION_PKG = Regex("""NotificationRecord\(\S+\s+pkg=([A-Za-z0-9_.]+)""")
+    private val RESUMED_PKG = Regex("""ActivityRecord\{\S+ u\d+ ([A-Za-z0-9_.]+)/""")
+    private val NONE = Result(0, 0)
 
     fun run(ctx: Context): Result {
         val prefs = AppPrefs(ctx)
@@ -31,10 +32,10 @@ object AutoFreezer {
 
         val skip = mutableSetOf<String>()
         if (prefs.exceptNotifications) {
-            skip += scanPackages("dumpsys notification --noredact | grep 'NotificationRecord('", notificationPkg) ?: return NONE
+            skip += scanPackages("dumpsys notification --noredact | grep 'NotificationRecord('", NOTIFICATION_PKG) ?: return NONE
         }
         if (prefs.exceptForeground) {
-            skip += scanPackages("dumpsys activity activities | grep -E 'ResumedActivity'", resumedPkg) ?: return NONE
+            skip += scanPackages("dumpsys activity activities | grep -E 'ResumedActivity'", RESUMED_PKG) ?: return NONE
         }
         val targets = candidates.filter { it !in skip }
         if (targets.isEmpty()) return NONE
@@ -45,8 +46,6 @@ object AutoFreezer {
         if (!result.success) Log.w(TAG, "Auto freeze command failed: ${result.output.take(200)}")
         return Result(toFreeze.size, toStop.size)
     }
-
-    private val NONE = Result(0, 0)
 
     private fun scanPackages(command: String, pattern: Regex): Set<String>? {
         val result = RootShell.run("$command ; true")

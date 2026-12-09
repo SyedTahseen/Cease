@@ -50,14 +50,12 @@ fun SettingsScreen(vm: MainViewModel) {
             options = Mode.entries.map { m -> m.label to { vm.updateDefaultMode(m) } },
         )
 
-        if (!vm.inForceStopTab) {
-            SectionLabel("Tools")
-            SettingRow(
-                title = "Unfreeze all",
-                subtitle = "Unfreeze frozen apps in all tabs",
-                onClick = { confirmUnfreeze = true },
-            )
-        }
+        SectionLabel("Tools")
+        SettingRow(
+            title = "Unfreeze all",
+            subtitle = "Unfreeze frozen apps in all tabs",
+            onClick = { confirmUnfreeze = true },
+        )
 
         SectionLabel("Backup")
         SettingRow(

@@ -6,8 +6,19 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import androidx.core.content.ContextCompat
+
+private const val FLAG_STOPPED = 1 shl 21
+
+internal val ApplicationInfo.isSystemApp: Boolean get() = flags and ApplicationInfo.FLAG_SYSTEM != 0
+
+internal val ApplicationInfo.isStopped: Boolean get() = flags and FLAG_STOPPED != 0
+
+internal fun packageUri(pkg: String): Uri = Uri.parse("package:$pkg")
+
+internal fun Context.tryStartActivity(intent: Intent): Boolean = runCatching { startActivity(intent) }.isSuccess
 
 internal fun PackageManager.appInfo(pkg: String): ApplicationInfo =
     if (Build.VERSION.SDK_INT >= 33) {

@@ -44,9 +44,6 @@ private val CeaseTypography = Typography(
 class CeaseColors(
     val isDark: Boolean,
     val accent: Color,
-    val tabAccent: Color,
-    val thumb: Color,
-    val thumbOff: Color,
     val track: Color,
     val panel: Color,
     val bar: Color,
@@ -133,9 +130,6 @@ private fun buildColors(isDark: Boolean, p: ThemePalette): CeaseColors {
     return CeaseColors(
         isDark = isDark,
         accent = p.primary,
-        tabAccent = p.primary,
-        thumb = p.primary,
-        thumbOff = p.primary,
         track = card,
         panel = canvas,
         bar = canvas,
