@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -71,6 +72,9 @@ fun SlideToAct(
     val sign = if (right) -1 else 1
     val colors = CeaseTheme.colors
     val trackHeight = 64.dp
+    val capRadius = trackHeight / 2
+    val fillShape = if (right) RoundedCornerShape(topStart = capRadius, bottomStart = capRadius)
+                    else RoundedCornerShape(topEnd = capRadius, bottomEnd = capRadius)
     val density = LocalDensity.current
     val thumbPx = with(density) { trackHeight.toPx() }
 
@@ -92,6 +96,7 @@ fun SlideToAct(
             Modifier
                 .fillMaxHeight()
                 .width(with(density) { (offset.value + thumbPx).toDp() })
+                .clip(fillShape)
                 .background(colors.accent.copy(alpha = 0.22f * progress)),
         )
 
