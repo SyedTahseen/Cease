@@ -139,7 +139,7 @@ fun SlideToAct(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            HandleBackground(enabled)
+            HandleBackground()
             CeaseStarIcon(color = Color.White, iconSize = 40.dp)
         }
     }
@@ -200,7 +200,7 @@ private fun CenterFreezeButton(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            HandleBackground(enabled)
+            HandleBackground()
             CeaseStarIcon(Modifier.rotate(rotation.value), Color.White, 40.dp)
         }
     }
@@ -210,8 +210,7 @@ private fun Modifier.labelClickable(onClick: (() -> Unit)?): Modifier =
     if (onClick == null) this else clickableNoIndication(onClick)
 
 @Composable
-private fun HandleBackground(enabled: Boolean) {
-    if (!enabled) return
+private fun HandleBackground() {
     val transition = rememberInfiniteTransition(label = "handleFlow")
     val phase by transition.animateFloat(
         initialValue = 0f,

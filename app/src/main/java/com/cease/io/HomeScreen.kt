@@ -34,6 +34,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextAlign
@@ -107,13 +108,12 @@ fun HomeScreen(vm: MainViewModel, onClose: () -> Unit) {
         val centerStyle = vm.sliderStyle == SliderStyle.CENTER
 
         val bottomPad = if (centerStyle) (pad.calculateBottomPadding() - CenterButtonRise).coerceAtLeast(0.dp) else pad.calculateBottomPadding()
-        Column(
+        Box(
             Modifier
                 .padding(top = pad.calculateTopPadding(), bottom = bottomPad)
                 .fillMaxSize(),
         ) {
-            if (vm.working) LinearProgressIndicator(Modifier.fillMaxWidth(), color = CeaseTheme.colors.accent, trackColor = CeaseTheme.colors.bar)
-
+        Column(Modifier.fillMaxSize()) {
             if (vm.gridSearching) {
                 CeaseSearchField(
                     value = vm.gridQuery,
@@ -202,6 +202,12 @@ fun HomeScreen(vm: MainViewModel, onClose: () -> Unit) {
                     }
                 }
             }
+        }
+            if (vm.working) LinearProgressIndicator(
+                Modifier.fillMaxWidth().align(Alignment.TopStart),
+                color = CeaseTheme.colors.accent,
+                trackColor = Color.Transparent,
+            )
         }
     }
 

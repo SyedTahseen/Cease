@@ -503,7 +503,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val toFreeze = list.filter { it.mode == Mode.FREEZE && !it.isFrozen }.map { it.packageName }
         val toStop = list.filter { it.mode == Mode.FORCE_STOP && !it.isStopped }.map { it.packageName }
         if (toFreeze.isEmpty() && toStop.isEmpty()) {
-            val msg = if (list.any { it.mode == Mode.FORCE_STOP }) "All apps are already frozen or stopped" else "All apps are already frozen"
+            val msg = if (list.any { it.mode == Mode.FORCE_STOP }) "No apps left to freeze or stop" else "No apps left to freeze"
             toast(msg)
             return true
         }
